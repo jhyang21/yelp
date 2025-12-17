@@ -74,6 +74,13 @@ constants/             # Configuration and constants
 
 ### Installation
 
+#### Demo installation (Android APK)
+
+If you're installing for demo purposes (without cloning/running Expo), download and install the APK directly:
+
+- **APK download link**: `https://storage.googleapis.com/what-should-i-eat-apk/application-2faeb9bc-6559-4f9d-99f8-10cc8377e75d.apk`
+- **Install**: Open the downloaded `.apk` on your Android device and follow the prompts (you may need to allow installs from unknown sources).
+
 1. Clone the repository:
 ```bash
 git clone <repository-url>
@@ -173,9 +180,6 @@ Animated card deck for preference selection. Uses react-native-reanimated for sm
 
 ### Recommendation Screen
 Displays restaurant recommendations with map preview, chat interface for refinement, and options to save or open in maps.
-
-### Scoring System
-Tracks user preferences through numeric scores (warm/cold, spicy/mild, etc.) and mood tags. Generates human-readable summaries for API requests.
 
 ## Configuration
 
