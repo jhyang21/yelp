@@ -72,18 +72,11 @@ constants/             # Configuration and constants
 - Expo CLI
 - iOS Simulator (for Mac) or Android Emulator
 
-### Installation
-
-#### Demo installation (Android APK)
-
-If you're installing for demo purposes (without cloning/running Expo), download and install the APK directly:
-
-- **APK download link**: `https://storage.googleapis.com/what-should-i-eat-apk/application-2faeb9bc-6559-4f9d-99f8-10cc8377e75d.apk`
-- **Install**: Open the downloaded `.apk` on your Android device and follow the prompts (you may need to allow installs from unknown sources).
+### Demo Installation
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
+git clone https://github.com/jhyang21/what-should-i-eat
 cd what-should-i-eat
 ```
 
@@ -100,15 +93,11 @@ EXPO_PUBLIC_API_BASE_URL=https://yelp-question-backend-203333804138.us-west1.run
 
 4. Start the development server:
 ```bash
-npm start
+npx expo start --tunnel
 ```
 
-5. Run on your preferred platform:
-```bash
-npm run ios      # iOS Simulator
-npm run android  # Android Emulator
-npm run web      # Web browser
-```
+5.  Scan the QR Code with Expo Go (Android/iOS) or the Camera app (iOS)
+Expo Go can be installed from the Play Store / App Store
 
 ## Architecture
 
