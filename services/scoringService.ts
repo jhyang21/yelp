@@ -1,9 +1,15 @@
+/**
+ * ScoringService - Manages user preference scoring and aggregation
+ * Handles preference updates and generates summary strings for recommendations
+ */
 import { UserPreference } from '../types';
 
 export class ScoringService {
+  /**
+   * Create an empty preference object with all scores initialized to 0
+   */
   static createEmptyPreference(): UserPreference {
     return {
-      craving: '',
       warmScore: 0,
       coldScore: 0,
       spicyScore: 0,
@@ -16,13 +22,17 @@ export class ScoringService {
     };
   }
 
+  /**
+   * Apply score update to current preference state
+   * Adds numeric scores and merges mood tags without duplicates
+   */
   static applyScore(
     current: UserPreference,
     scoreUpdate: Partial<UserPreference>
   ): UserPreference {
     const updated = { ...current };
 
-    // Handle numeric scores
+    // Accumulate numeric scores (additive)
     if (scoreUpdate.warmScore !== undefined) updated.warmScore += scoreUpdate.warmScore;
     if (scoreUpdate.coldScore !== undefined) updated.coldScore += scoreUpdate.coldScore;
     if (scoreUpdate.spicyScore !== undefined) updated.spicyScore += scoreUpdate.spicyScore;
@@ -32,7 +42,7 @@ export class ScoringService {
     if (scoreUpdate.budgetScore !== undefined) updated.budgetScore += scoreUpdate.budgetScore;
     if (scoreUpdate.textureScore !== undefined) updated.textureScore += scoreUpdate.textureScore;
 
-    // Handle mood tags
+    // Merge mood tags and remove duplicates
     if (scoreUpdate.moodTags) {
       updated.moodTags = [...new Set([...updated.moodTags, ...scoreUpdate.moodTags])];
     }
@@ -40,56 +50,26 @@ export class ScoringService {
     return updated;
   }
 
-  static applyCravingBoost(preference: UserPreference, craving: string): UserPreference {
-    const lowerCraving = craving.toLowerCase();
-    const updated = { ...preference, moodTags: [...preference.moodTags] };
-
-    // Boost scores based on craving keywords
-    if (lowerCraving.includes('spicy') || lowerCraving.includes('hot')) {
-      updated.spicyScore += 2;
-    }
-    if (lowerCraving.includes('warm') || lowerCraving.includes('hot')) {
-      updated.warmScore += 2;
-    }
-    if (lowerCraving.includes('cold') || lowerCraving.includes('ice') || lowerCraving.includes('cool')) {
-      updated.coldScore += 2;
-    }
-    if (lowerCraving.includes('heavy') || lowerCraving.includes('hearty') || lowerCraving.includes('filling')) {
-      updated.heavyScore += 2;
-    }
-    if (lowerCraving.includes('light') || lowerCraving.includes('fresh')) {
-      updated.lightScore += 2;
-    }
-    if (lowerCraving.includes('cheap') || lowerCraving.includes('affordable') || lowerCraving.includes('budget')) {
-      updated.budgetScore -= 2;
-    }
-    if (lowerCraving.includes('crunchy') || lowerCraving.includes('crispy')) {
-      updated.textureScore += 2;
-    }
-    if (lowerCraving.includes('soft') || lowerCraving.includes('smooth')) {
-      updated.textureScore -= 2;
-    }
-
-    // Add craving as a mood tag
-    updated.moodTags.push(craving);
-
-    return updated;
-  }
-
+  /**
+   * Generate human-readable preference summary from scores
+   * Compares opposing scores and includes mood tags
+   */
   static generatePreferenceSummary(preference: UserPreference): string {
     const traits: string[] = [];
 
+    // Compare opposing scores to determine dominant preference
     if (preference.warmScore > preference.coldScore) traits.push('warm');
     if (preference.coldScore > preference.warmScore) traits.push('cold');
     if (preference.spicyScore > preference.mildScore) traits.push('spicy');
     if (preference.mildScore > preference.spicyScore) traits.push('mild');
     if (preference.heavyScore > preference.lightScore) traits.push('hearty');
     if (preference.lightScore > preference.heavyScore) traits.push('light');
+    // Budget and texture use threshold-based logic
     if (preference.budgetScore < 0) traits.push('affordable');
     if (preference.textureScore > 0) traits.push('crunchy');
     if (preference.textureScore < 0) traits.push('soft');
 
-    // Add mood tags
+    // Append mood tags to summary
     traits.push(...preference.moodTags);
 
     return traits.join(', ');

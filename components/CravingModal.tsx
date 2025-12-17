@@ -1,3 +1,7 @@
+/**
+ * CravingModal - Modal for entering food cravings
+ * Displays past cravings and common options for quick selection
+ */
 import React, { useState, useEffect } from 'react';
 import {
   Modal,
@@ -24,12 +28,14 @@ export function CravingModal({ visible, onClose, onSave, initialValue = '' }: Cr
   const context = useAppContext();
   const { pastCravings, addPastCraving } = context || { pastCravings: [], addPastCraving: async () => {} };
 
+  // Reset input when modal opens
   useEffect(() => {
     if (visible) {
       setCraving(initialValue);
     }
   }, [visible, initialValue]);
 
+  // Save craving to context and close modal
   const handleSave = () => {
     if (craving.trim()) {
       addPastCraving(craving.trim());
@@ -39,10 +45,12 @@ export function CravingModal({ visible, onClose, onSave, initialValue = '' }: Cr
     }
   };
 
+  // Fill input field when user taps a quick pick chip
   const handleChipPress = (chipCraving: string) => {
     setCraving(chipCraving);
   };
 
+  // Common cravings shown as quick pick options
   const commonCravings = ['spicy ramen', 'cheap', 'no dairy', 'fried chicken', 'sushi', 'pizza', 'vegan', 'comfort food'];
 
   return (

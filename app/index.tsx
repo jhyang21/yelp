@@ -1,3 +1,7 @@
+/**
+ * Home screen - Main entry point of the app
+ * Displays navigation options and shows dietary restrictions modal on first launch
+ */
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -8,55 +12,44 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { CravingModal } from '../components/CravingModal';
 import { DietaryRestrictionsModal } from '../components/DietaryRestrictionsModal';
 import { useAppContext } from '../context/AppContext';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { dietaryRestrictions, loadDietaryRestrictions } = useAppContext();
-  const [showCravingModal, setShowCravingModal] = useState(false);
   const [showDietaryRestrictionsModal, setShowDietaryRestrictionsModal] = useState(false);
-  const [initialCraving, setInitialCraving] = useState('');
 
+  // Load dietary restrictions from storage on mount
   useEffect(() => {
     loadDietaryRestrictions();
   }, []);
 
+  // Show modal on first launch if user hasn't been asked about restrictions yet
   useEffect(() => {
-    // Show modal on first launch if not asked yet
     if (!dietaryRestrictions.hasBeenAsked) {
       setShowDietaryRestrictionsModal(true);
     }
   }, [dietaryRestrictions.hasBeenAsked]);
 
+  // Navigate to question flow to start a new recommendation session
   const handleStartFresh = () => {
     router.push({
-      pathname: '/swipe',
-      params: { craving: '' },
+      pathname: '/question-flow',
     });
   };
 
-  const handleHasCraving = () => {
-    setShowCravingModal(true);
-  };
-
-  const handleCravingSave = (craving: string) => {
-    setInitialCraving(craving);
-    router.push({
-      pathname: '/swipe',
-      params: { craving },
-    });
-  };
-
+  // Navigate to saved meals screen
   const handleViewSaved = () => {
     router.push('/saved');
   };
 
+  // Reload dietary restrictions after modal save
   const handleDietaryRestrictionsSave = () => {
     loadDietaryRestrictions();
   };
 
+  // Navigate to dietary restrictions settings screen
   const handleOpenDietaryRestrictions = () => {
     router.push('/dietary-restrictions');
   };
@@ -70,10 +63,6 @@ export default function HomeScreen() {
         <View style={styles.buttonContainer}>
           <TouchableOpacity style={styles.primaryButton} onPress={handleStartFresh}>
             <Text style={styles.primaryButtonText}>Start Fresh</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.secondaryButton} onPress={handleHasCraving}>
-            <Text style={styles.secondaryButtonText}>I Have a Craving</Text>
           </TouchableOpacity>
         </View>
 
@@ -90,13 +79,6 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
       </View>
-
-      <CravingModal
-        visible={showCravingModal}
-        onClose={() => setShowCravingModal(false)}
-        onSave={handleCravingSave}
-        initialValue={initialCraving}
-      />
 
       <DietaryRestrictionsModal
         visible={showDietaryRestrictionsModal}
@@ -152,22 +134,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: 'white',
   },
-  secondaryButton: {
-    backgroundColor: '#4A90E2',
-    paddingVertical: 18,
-    borderRadius: 16,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  secondaryButtonText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: 'white',
-  },
   linksContainer: {
     alignItems: 'center',
     gap: 12,
@@ -192,6 +158,4 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
 });
-
-
 

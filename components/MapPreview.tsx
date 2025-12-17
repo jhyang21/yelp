@@ -1,3 +1,7 @@
+/**
+ * MapPreview - Displays restaurant location on a map
+ * Shows a static map view with a marker at the restaurant coordinates
+ */
 import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
@@ -14,6 +18,7 @@ export function MapPreview({ latitude, longitude, restaurantName }: MapPreviewPr
       <MapView
         provider={PROVIDER_GOOGLE}
         style={styles.map}
+        // Set initial and current region with tight zoom for restaurant location
         initialRegion={{
           latitude,
           longitude,
@@ -27,6 +32,7 @@ export function MapPreview({ latitude, longitude, restaurantName }: MapPreviewPr
           longitudeDelta: 0.01,
         }}
       >
+        {/* Marker at restaurant location */}
         <Marker
           coordinate={{ latitude, longitude }}
           title={restaurantName || 'Restaurant Location'}

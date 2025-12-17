@@ -1,3 +1,7 @@
+/**
+ * Saved meals screen - Displays list of saved restaurant recommendations
+ * Supports viewing meal details and deleting saved meals
+ */
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -19,14 +23,17 @@ export default function SavedScreen() {
   const { savedMeals, loadSavedMeals, removeSavedMeal } = useAppContext();
   const [selectedMeal, setSelectedMeal] = useState<SavedMeal | null>(null);
 
+  // Load saved meals from storage on mount
   useEffect(() => {
     loadSavedMeals();
   }, []);
 
+  // Show meal detail view when user taps a meal card
   const handleMealPress = (meal: SavedMeal) => {
     setSelectedMeal(meal);
   };
 
+  // Show confirmation dialog before deleting a saved meal
   const handleDelete = async (index: number) => {
     Alert.alert(
       'Delete Meal',
@@ -44,6 +51,7 @@ export default function SavedScreen() {
     );
   };
 
+  // Format timestamp to readable date string
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp);
     return date.toLocaleDateString('en-US', {
@@ -126,7 +134,7 @@ export default function SavedScreen() {
                   onPress={() => handleDelete(index)}
                   style={styles.deleteButton}
                 >
-                  <Text style={styles.deleteButtonText}>×</Text>
+                  <Ionicons name="close" size={18} color="white" />
                 </TouchableOpacity>
               </View>
               <Text style={styles.mealRestaurantName}>{meal.restaurantName}</Text>
@@ -213,11 +221,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#ff4444',
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  deleteButtonText: {
-    fontSize: 20,
-    color: 'white',
-    fontWeight: 'bold',
   },
   mealRestaurantName: {
     fontSize: 16,

@@ -1,3 +1,7 @@
+/**
+ * Root layout - Sets up app-wide providers and navigation structure
+ * Wraps app with necessary context providers and gesture handlers
+ */
 import { Stack } from 'expo-router';
 import { AppProvider } from '../context/AppContext';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -26,6 +30,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
-
 
 

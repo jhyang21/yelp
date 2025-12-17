@@ -1,3 +1,7 @@
+/**
+ * Dietary restrictions screen - Manage user's dietary preferences and restrictions
+ * Supports predefined restrictions and custom restrictions input
+ */
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -12,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppContext } from '../context/AppContext';
 
+// Common dietary restrictions available for quick selection
 const PREDEFINED_RESTRICTIONS = [
   'Vegetarian',
   'Vegan',
@@ -31,10 +36,12 @@ export default function DietaryRestrictionsScreen() {
   const [selectedRestrictions, setSelectedRestrictions] = useState<string[]>([]);
   const [customRestriction, setCustomRestriction] = useState('');
 
+  // Initialize selected restrictions from context
   useEffect(() => {
     setSelectedRestrictions(dietaryRestrictions.restrictions || []);
   }, [dietaryRestrictions]);
 
+  // Toggle restriction selection (add if not present, remove if present)
   const toggleRestriction = (restriction: string) => {
     setSelectedRestrictions((prev) => {
       if (prev.includes(restriction)) {
@@ -45,6 +52,7 @@ export default function DietaryRestrictionsScreen() {
     });
   };
 
+  // Add custom restriction from input field
   const handleAddCustom = () => {
     const trimmed = customRestriction.trim();
     if (trimmed && !selectedRestrictions.includes(trimmed)) {
@@ -53,10 +61,12 @@ export default function DietaryRestrictionsScreen() {
     }
   };
 
+  // Remove a restriction from selected list
   const handleRemoveRestriction = (restriction: string) => {
     setSelectedRestrictions((prev) => prev.filter((r) => r !== restriction));
   };
 
+  // Save "no restrictions" preference and navigate back
   const handleNoRestrictions = async () => {
     await saveDietaryRestrictions({
       restrictions: [],
@@ -66,8 +76,9 @@ export default function DietaryRestrictionsScreen() {
     router.back();
   };
 
+  // Save selected restrictions after cleaning and deduplication
   const handleSave = async () => {
-    // Remove duplicates and trim
+    // Remove duplicates, trim whitespace, and filter empty strings
     const uniqueRestrictions = Array.from(
       new Set(selectedRestrictions.map((r) => r.trim()).filter((r) => r.length > 0))
     );

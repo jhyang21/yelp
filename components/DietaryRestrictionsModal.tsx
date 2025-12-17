@@ -1,3 +1,7 @@
+/**
+ * DietaryRestrictionsModal - Modal for selecting dietary restrictions on first launch
+ * Allows users to quickly set up their dietary preferences
+ */
 import React, { useState, useEffect } from 'react';
 import {
   Modal,
@@ -18,6 +22,7 @@ interface DietaryRestrictionsModalProps {
   onSave: () => void;
 }
 
+// Common dietary restrictions available for quick selection
 const PREDEFINED_RESTRICTIONS = [
   'Vegetarian',
   'Vegan',
@@ -36,13 +41,15 @@ export function DietaryRestrictionsModal({ visible, onClose, onSave }: DietaryRe
   const [selectedRestrictions, setSelectedRestrictions] = useState<string[]>([]);
   const [customRestriction, setCustomRestriction] = useState('');
 
+  // Initialize selected restrictions when modal opens
   useEffect(() => {
     if (visible) {
       setSelectedRestrictions(dietaryRestrictions.restrictions || []);
       setCustomRestriction('');
     }
-  }, [visible, dietaryRestrictions]);
+  }, [visible, dietaryRestrictions.restrictions]);
 
+  // Toggle restriction selection (add if not present, remove if present)
   const toggleRestriction = (restriction: string) => {
     setSelectedRestrictions((prev) => {
       if (prev.includes(restriction)) {
@@ -53,6 +60,7 @@ export function DietaryRestrictionsModal({ visible, onClose, onSave }: DietaryRe
     });
   };
 
+  // Add custom restriction from input field
   const handleAddCustom = () => {
     const trimmed = customRestriction.trim();
     if (trimmed && !selectedRestrictions.includes(trimmed)) {
@@ -61,10 +69,12 @@ export function DietaryRestrictionsModal({ visible, onClose, onSave }: DietaryRe
     }
   };
 
+  // Remove a restriction from selected list
   const handleRemoveRestriction = (restriction: string) => {
     setSelectedRestrictions((prev) => prev.filter((r) => r !== restriction));
   };
 
+  // Save "no restrictions" preference
   const handleNoRestrictions = async () => {
     await saveDietaryRestrictions({
       restrictions: [],
@@ -75,8 +85,9 @@ export function DietaryRestrictionsModal({ visible, onClose, onSave }: DietaryRe
     onClose();
   };
 
+  // Save selected restrictions after cleaning and deduplication
   const handleSave = async () => {
-    // Remove duplicates and trim
+    // Remove duplicates, trim whitespace, and filter empty strings
     const uniqueRestrictions = Array.from(
       new Set(selectedRestrictions.map((r) => r.trim()).filter((r) => r.length > 0))
     );

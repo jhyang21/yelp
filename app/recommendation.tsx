@@ -1,3 +1,7 @@
+/**
+ * Recommendation screen - Displays restaurant recommendation with interactive features
+ * Handles location permissions, fetches recommendations, and provides chat interface for refinement
+ */
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -9,6 +13,8 @@ import {
   ActivityIndicator,
   Linking,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -16,13 +22,12 @@ import * as Location from 'expo-location';
 import { MapPreview } from '../components/MapPreview';
 import { YelpService } from '../services/yelpService';
 import { useAppContext } from '../context/AppContext';
-import { RecommendationResult } from '../types';
-import { SavedMeal } from '../types';
+import { RecommendationResult, SavedMeal } from '../types';
 
 export default function RecommendationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { addSavedMeal, addPastCraving, dietaryRestrictions } = useAppContext();
+  const { addSavedMeal, dietaryRestrictions } = useAppContext();
   const [loading, setLoading] = useState(true);
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [recommendation, setRecommendation] = useState<RecommendationResult | null>(null);
@@ -31,15 +36,17 @@ export default function RecommendationScreen() {
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
 
+  // Load location and fetch recommendation on mount
   useEffect(() => {
     loadLocationAndFetchRecommendation();
   }, []);
 
+  // Request location permission and fetch recommendation based on dish name or preferences
   const loadLocationAndFetchRecommendation = async () => {
     try {
       setLoading(true);
       
-      // Request location permission
+      // Request location permission with fallback to default location
       let loc: { latitude: number; longitude: number };
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
@@ -53,27 +60,29 @@ export default function RecommendationScreen() {
       
       setLocation(loc);
 
-      // Fetch recommendation
-      const preferences = (params.preferences as string) || '';
-      const craving = (params.craving as string) || '';
+      // Get dish name from params (from question flow) or preferences (from swipe), with fallback
+      const fallbackDish = (params.preferences as string) || 'Something tasty';
+      const dishName = (params.dishName as string) || fallbackDish;
 
-      const result = await YelpService.fetchRecommendation(
+      // Fetch recommendation with dietary restrictions
+      const result = await YelpService.fetchRecommendationByDish(
         {
           location: loc,
-          preferences,
-          craving,
+          dishName,
         },
         dietaryRestrictions.restrictions,
         dietaryRestrictions.hasNoRestrictions
       );
 
       setRecommendation(result);
+      // Initialize chat with initial recommendation message
       setChatMessages([
         {
           role: 'assistant',
-          content: `I recommend ${result.dishName} at ${result.restaurantName}. ${result.description}`,
+          content: `I recommend ${result.dishName} at ${result.restaurantName}.`,
         },
       ]);
+
     } catch (error) {
       console.error('Error loading recommendation:', error);
       Alert.alert('Error', 'Failed to load recommendation. Please try again.');
@@ -82,6 +91,7 @@ export default function RecommendationScreen() {
     }
   };
 
+  // Open restaurant location in native maps app with fallback to web maps
   const handleOpenMaps = () => {
     if (!recommendation || !location) return;
 
@@ -90,8 +100,8 @@ export default function RecommendationScreen() {
       recommendation.restaurantName + ' ' + recommendation.address
     )}`;
     
+    // Try native maps first, fallback to Google Maps web if unavailable
     Linking.openURL(url).catch(() => {
-      // Fallback to web maps
       Linking.openURL(
         `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
           recommendation.restaurantName + ' ' + recommendation.address
@@ -100,10 +110,12 @@ export default function RecommendationScreen() {
     });
   };
 
+  // Show chat interface for refining recommendation
   const handleShowDifferent = () => {
     setShowChat(true);
   };
 
+  // Send user message to refine recommendation and update chat
   const handleSendChatMessage = async () => {
     if (!chatInput.trim() || !recommendation || !location) return;
 
@@ -111,29 +123,26 @@ export default function RecommendationScreen() {
     setChatInput('');
     setChatLoading(true);
 
+    // Add user message to chat history
     const newMessages = [...chatMessages, { role: 'user' as const, content: userMessage }];
     setChatMessages(newMessages);
 
     try {
-      const preferences = (params.preferences as string) || '';
-      const craving = (params.craving as string) || '';
-
+      // Refine recommendation based on user feedback (e.g., "less spicy", "closer", "cheaper")
       const result = await YelpService.refineRecommendation(
-        newMessages,
+        recommendation.dishName,
         userMessage,
         location,
-        preferences,
-        craving,
-        dietaryRestrictions.restrictions,
-        dietaryRestrictions.hasNoRestrictions
+        recommendation.chatId ?? null,
       );
 
       setRecommendation(result);
+      // Add assistant response to chat
       setChatMessages([
         ...newMessages,
         {
           role: 'assistant',
-          content: `Here's a different option: ${result.dishName} at ${result.restaurantName}. ${result.description}`,
+          content: result.description,
         },
       ]);
     } catch (error) {
@@ -144,6 +153,7 @@ export default function RecommendationScreen() {
     }
   };
 
+  // Save current recommendation to saved meals list
   const handleSaveMeal = async () => {
     if (!recommendation || !location) return;
 
@@ -158,10 +168,6 @@ export default function RecommendationScreen() {
     };
 
     await addSavedMeal(savedMeal);
-    if (params.craving) {
-      await addPastCraving(params.craving as string);
-    }
-
     Alert.alert('Saved!', 'This meal has been saved for later.');
   };
 
@@ -190,46 +196,60 @@ export default function RecommendationScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.chatHeader}>
-          <TouchableOpacity onPress={() => setShowChat(false)}>
-            <Text style={styles.backButton}>← Back</Text>
+          <TouchableOpacity
+            onPress={() => setShowChat(false)}
+            style={styles.backButtonContainer}
+          >
+            <Text style={styles.backButtonText}>Back</Text>
           </TouchableOpacity>
           <Text style={styles.chatTitle}>Find Something Different</Text>
         </View>
-        <ScrollView style={styles.chatMessages}>
-          {chatMessages.map((msg, index) => (
-            <View
-              key={index}
-              style={[
-                styles.chatMessage,
-                msg.role === 'user' ? styles.userMessage : styles.assistantMessage,
-              ]}
-            >
-              <Text style={styles.chatMessageText}>{msg.content}</Text>
-            </View>
-          ))}
-          {chatLoading && (
-            <View style={[styles.chatMessage, styles.assistantMessage]}>
-              <ActivityIndicator size="small" color="#4A90E2" />
-            </View>
-          )}
-        </ScrollView>
-        <View style={styles.chatInputContainer}>
-          <TextInput
-            style={styles.chatInput}
-            placeholder="e.g., Less spicy, Closer, Cheaper..."
-            value={chatInput}
-            onChangeText={setChatInput}
-            onSubmitEditing={handleSendChatMessage}
-            editable={!chatLoading}
-          />
-          <TouchableOpacity
-            style={styles.sendButton}
-            onPress={handleSendChatMessage}
-            disabled={chatLoading || !chatInput.trim()}
+        <KeyboardAvoidingView
+          style={styles.chatBody}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+        >
+          <ScrollView
+            style={styles.chatMessages}
+            contentContainerStyle={styles.chatMessagesContent}
+            keyboardShouldPersistTaps="handled"
           >
-            <Text style={styles.sendButtonText}>Send</Text>
-          </TouchableOpacity>
-        </View>
+            {chatMessages.map((msg, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.chatMessage,
+                  msg.role === 'user' ? styles.userMessage : styles.assistantMessage,
+                ]}
+              >
+                <Text style={styles.chatMessageText}>{msg.content}</Text>
+              </View>
+            ))}
+            {chatLoading && (
+              <View style={[styles.chatMessage, styles.assistantMessage]}>
+                <ActivityIndicator size="small" color="#4A90E2" />
+              </View>
+            )}
+          </ScrollView>
+          <View style={styles.chatInputContainer}>
+            <TextInput
+              style={styles.chatInput}
+              placeholder="e.g., Less spicy, Closer, Cheaper..."
+              value={chatInput}
+              onChangeText={setChatInput}
+              onSubmitEditing={handleSendChatMessage}
+              editable={!chatLoading}
+              returnKeyType="send"
+            />
+            <TouchableOpacity
+              style={styles.sendButton}
+              onPress={handleSendChatMessage}
+              disabled={chatLoading || !chatInput.trim()}
+            >
+              <Text style={styles.sendButtonText}>Send</Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     );
   }
@@ -240,14 +260,15 @@ export default function RecommendationScreen() {
         <View style={styles.card}>
           <Text style={styles.dishName}>{recommendation.dishName}</Text>
           <Text style={styles.restaurantName}>{recommendation.restaurantName}</Text>
-          <Text style={styles.description}>{recommendation.description}</Text>
           
-          {recommendation.distance && (
-            <Text style={styles.distance}>📍 {recommendation.distance} away</Text>
-          )}
-          {recommendation.rating && (
-            <Text style={styles.rating}>⭐ {recommendation.rating}/5</Text>
-          )}
+          <View style={styles.metaRow}>
+            {recommendation.distance && (
+              <Text style={styles.distance}>📍 {recommendation.distance} away</Text>
+            )}
+            {recommendation.rating && (
+              <Text style={styles.rating}>⭐ {recommendation.rating}/5</Text>
+            )}
+          </View>
           <Text style={styles.address}>{recommendation.address}</Text>
         </View>
 
@@ -301,7 +322,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#f9f9f9',
     borderRadius: 16,
-    padding: 20,
+    padding: 16,
     marginBottom: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -313,34 +334,31 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     color: '#333',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   restaurantName: {
     fontSize: 20,
     fontWeight: '600',
     color: '#4A90E2',
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  description: {
-    fontSize: 16,
-    color: '#666',
-    lineHeight: 24,
-    marginBottom: 12,
+  metaRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 8,
   },
   distance: {
     fontSize: 14,
     color: '#666',
-    marginBottom: 4,
   },
   rating: {
     fontSize: 14,
     color: '#666',
-    marginBottom: 4,
   },
   address: {
     fontSize: 14,
     color: '#999',
-    marginTop: 8,
+    marginTop: 4,
   },
   buttonContainer: {
     gap: 12,
@@ -364,10 +382,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
-  backButton: {
+  chatBody: {
+    flex: 1,
+  },
+  backButtonContainer: {
+    padding: 8,
+    marginRight: 8,
+  },
+  backButtonText: {
     fontSize: 16,
-    color: '#4A90E2',
-    marginRight: 16,
+    color: '#999',
   },
   chatTitle: {
     fontSize: 18,
@@ -377,6 +401,9 @@ const styles = StyleSheet.create({
   chatMessages: {
     flex: 1,
     padding: 16,
+  },
+  chatMessagesContent: {
+    paddingBottom: 12,
   },
   chatMessage: {
     padding: 12,

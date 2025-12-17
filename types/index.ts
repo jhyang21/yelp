@@ -1,5 +1,9 @@
+/**
+ * Type definitions for the application
+ */
+
+// User preference scores for recommendation matching
 export interface UserPreference {
-  craving: string;
   warmScore: number;
   coldScore: number;
   spicyScore: number;
@@ -11,6 +15,7 @@ export interface UserPreference {
   moodTags: string[];
 }
 
+// Saved meal recommendation with location and metadata
 export interface SavedMeal {
   dishName: string;
   restaurantName: string;
@@ -25,6 +30,7 @@ export interface SavedMeal {
   rating?: number;
 }
 
+// Card for swipe deck with two options and their associated scores
 export interface SwipeCard {
   id: string;
   leftOption: string;
@@ -32,16 +38,15 @@ export interface SwipeCard {
   category: 'temperature' | 'spice' | 'weight' | 'texture' | 'budget' | 'mood' | 'fun';
   leftScore?: Partial<UserPreference>;
   rightScore?: Partial<UserPreference>;
-  isCravingCheckpoint?: boolean;
 }
 
+// Request payload for Yelp API recommendation
 export interface YelpPrompt {
   location: {
     latitude: number;
     longitude: number;
   };
   preferences: string;
-  craving: string;
   constraints?: string;
   conversationHistory?: Array<{
     role: 'user' | 'assistant';
@@ -49,6 +54,7 @@ export interface YelpPrompt {
   }>;
 }
 
+// Restaurant recommendation result from Yelp API
 export interface RecommendationResult {
   dishName: string;
   restaurantName: string;
@@ -61,13 +67,13 @@ export interface RecommendationResult {
   distance?: string;
   rating?: number;
   imageUrl?: string;
+  chatId?: string | null;
 }
 
+// User's dietary restrictions and preferences
 export interface DietaryRestrictionsData {
   restrictions: string[];
   hasBeenAsked: boolean;
   hasNoRestrictions: boolean;
 }
-
-
 

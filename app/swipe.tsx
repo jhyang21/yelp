@@ -1,3 +1,7 @@
+/**
+ * Swipe screen - Interactive card-based preference selection
+ * Users choose between two options to build their preference profile
+ */
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -6,50 +10,37 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SwipeDeck } from '../components/SwipeDeck';
-import { CravingModal } from '../components/CravingModal';
 import { useScoring } from '../hooks/useScoring';
 import { SWIPE_CARDS, CARD_COUNT } from '../constants/swipeCards';
 import { SwipeCard } from '../types';
 
 export default function SwipeScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams();
-  const { preference, applyScore, setCraving, getSummary, undoLast } = useScoring();
+  const { applyScore, getSummary, undoLast } = useScoring();
   const [showIntro, setShowIntro] = useState(true);
-  const [showCravingModal, setShowCravingModal] = useState(false);
   const [currentCards, setCurrentCards] = useState<SwipeCard[]>([]);
   const [cardsShown, setCardsShown] = useState(0);
 
+  // Randomly select and shuffle cards on mount
   useEffect(() => {
-    if (params.craving && params.craving !== '') {
-      setCraving(params.craving as string);
-    }
-    
-    // Filter out craving checkpoint card if user already provided a craving
-    const availableCards = (params.craving && params.craving !== '')
-      ? SWIPE_CARDS.filter(card => !card.isCravingCheckpoint)
-      : SWIPE_CARDS;
-    
-    // Select random cards up to CARD_COUNT
-    const shuffled = [...availableCards].sort(() => Math.random() - 0.5);
+    const shuffled = [...SWIPE_CARDS].sort(() => Math.random() - 0.5);
     const selected = shuffled.slice(0, CARD_COUNT);
     setCurrentCards(selected);
-  }, [params.craving, setCraving]);
+  }, []);
 
+  // Hide intro screen and show swipe deck
   const handleIntroContinue = () => {
     setShowIntro(false);
   };
 
+  // Apply preference score based on user's choice and advance to next card
   const handleSwipeComplete = (card: SwipeCard, direction: 'left' | 'right') => {
+    // Get score update for chosen direction (left = top card, right = bottom card)
     const scoreUpdate = direction === 'left' ? card.leftScore : card.rightScore;
-    
-    if (card.isCravingCheckpoint && direction === 'right') {
-      setShowCravingModal(true);
-    }
-    
+
     if (scoreUpdate) {
       applyScore(scoreUpdate);
     }
@@ -57,25 +48,21 @@ export default function SwipeScreen() {
     setCardsShown((prev) => prev + 1);
   };
 
+  // Undo last choice and go back to previous card
   const handleUndo = () => {
     undoLast();
     setCardsShown((prev) => Math.max(0, prev - 1));
   };
 
+  // Navigate to recommendation screen with preference summary when all cards are completed
   const handleDeckComplete = () => {
     const summary = getSummary();
     router.push({
       pathname: '/recommendation',
       params: {
         preferences: summary,
-        craving: preference.craving || '',
       },
     });
-  };
-
-  const handleCravingSave = (craving: string) => {
-    setCraving(craving);
-    setShowCravingModal(false);
   };
 
   if (showIntro) {
@@ -130,13 +117,6 @@ export default function SwipeScreen() {
         onSwipeComplete={handleSwipeComplete}
         onDeckComplete={handleDeckComplete}
         onUndo={handleUndo}
-      />
-      
-      <CravingModal
-        visible={showCravingModal}
-        onClose={() => setShowCravingModal(false)}
-        onSave={handleCravingSave}
-        initialValue={preference.craving}
       />
     </SafeAreaView>
   );

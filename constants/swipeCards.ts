@@ -1,7 +1,11 @@
+/**
+ * Swipe card definitions with preference scoring
+ * Each card has two options (left/right) with associated score updates
+ */
 import { SwipeCard } from '../types';
 
 export const SWIPE_CARDS: SwipeCard[] = [
-  // Early broad questions
+  // Early broad preference questions
   {
     id: '1',
     leftOption: 'Casual',
@@ -34,7 +38,7 @@ export const SWIPE_CARDS: SwipeCard[] = [
     leftScore: { moodTags: ['fast'] },
     rightScore: { moodTags: ['patient'] },
   },
-  // Mid level questions
+  // Mid-level preference questions
   {
     id: '5',
     leftOption: 'Mild',
@@ -67,17 +71,9 @@ export const SWIPE_CARDS: SwipeCard[] = [
     leftScore: { moodTags: ['healthy'] },
     rightScore: { moodTags: ['comfort'] },
   },
-  // Craving checkpoint
+  // Personality and fun preference cards
   {
     id: '9',
-    leftOption: "I'm Good",
-    rightOption: 'I Have a Craving',
-    category: 'mood',
-    isCravingCheckpoint: true,
-  },
-  // Fun personality cards
-  {
-    id: '10',
     leftOption: 'Classic',
     rightOption: 'Experimental',
     category: 'fun',

@@ -1,3 +1,7 @@
+/**
+ * CardItem - Individual choice card for swipe deck
+ * Displays an option with visual styling based on position (top/bottom) and supports animations
+ */
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -12,6 +16,7 @@ interface CardItemProps {
 }
 
 export function CardItem({ option, side, onPress, animatedStyle, showCheckmark }: CardItemProps) {
+  // Use Animated.View if animatedStyle provided, otherwise regular View
   const CardComponent = animatedStyle ? Animated.View : View;
   
   return (
@@ -28,6 +33,7 @@ export function CardItem({ option, side, onPress, animatedStyle, showCheckmark }
         ]}
       >
         <Text style={styles.optionText}>{option}</Text>
+        {/* Show checkmark when card is selected */}
         {showCheckmark && (
           <View style={styles.checkmarkContainer}>
             <Ionicons name="checkmark-circle" size={40} color="#4CAF50" />

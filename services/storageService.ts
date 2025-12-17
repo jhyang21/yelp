@@ -1,8 +1,15 @@
+/**
+ * StorageService - Handles persistent storage using AsyncStorage
+ * Manages saved meals, past cravings, and dietary restrictions
+ */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SavedMeal, DietaryRestrictionsData } from '../types';
 import { STORAGE_KEYS } from '../constants/config';
 
 export class StorageService {
+  /**
+   * Save a meal to storage, appending to existing list
+   */
   static async saveMeal(meal: SavedMeal): Promise<void> {
     try {
       const meals = await this.getSavedMeals();
@@ -14,6 +21,9 @@ export class StorageService {
     }
   }
 
+  /**
+   * Retrieve all saved meals from storage
+   */
   static async getSavedMeals(): Promise<SavedMeal[]> {
     try {
       const data = await AsyncStorage.getItem(STORAGE_KEYS.SAVED_MEALS);
@@ -24,6 +34,9 @@ export class StorageService {
     }
   }
 
+  /**
+   * Remove a meal at the specified index
+   */
   static async removeMeal(index: number): Promise<void> {
     try {
       const meals = await this.getSavedMeals();
@@ -35,12 +48,15 @@ export class StorageService {
     }
   }
 
+  /**
+   * Save a past craving to storage, keeping only the last 10
+   */
   static async savePastCraving(craving: string): Promise<void> {
     try {
       const cravings = await this.getPastCravings();
       if (!cravings.includes(craving)) {
         cravings.unshift(craving);
-        // Keep only last 10
+        // Limit to last 10 cravings
         const limited = cravings.slice(0, 10);
         await AsyncStorage.setItem(STORAGE_KEYS.PAST_CRAVINGS, JSON.stringify(limited));
       }
@@ -49,6 +65,9 @@ export class StorageService {
     }
   }
 
+  /**
+   * Retrieve past cravings from storage
+   */
   static async getPastCravings(): Promise<string[]> {
     try {
       const data = await AsyncStorage.getItem(STORAGE_KEYS.PAST_CRAVINGS);
@@ -59,6 +78,9 @@ export class StorageService {
     }
   }
 
+  /**
+   * Retrieve dietary restrictions from storage with default values
+   */
   static async getDietaryRestrictions(): Promise<DietaryRestrictionsData> {
     try {
       const data = await AsyncStorage.getItem(STORAGE_KEYS.DIETARY_RESTRICTIONS);
@@ -80,6 +102,9 @@ export class StorageService {
     }
   }
 
+  /**
+   * Save dietary restrictions to storage
+   */
   static async saveDietaryRestrictions(data: DietaryRestrictionsData): Promise<void> {
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.DIETARY_RESTRICTIONS, JSON.stringify(data));

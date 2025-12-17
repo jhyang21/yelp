@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "yelp",
-    "slug": "yelp",
+    "name": "What Should I Eat?",
+    "slug": "what-should-i-eat",
+    "owner": "jhyang21",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "scheme": "yelp",
+    "scheme": "what-should-i-eat",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -30,19 +31,28 @@
       "package": "com.mealdecisionapp",
       "permissions": [
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow Meal Decision App to use your location to find nearby restaurants."
+          "locationAlwaysAndWhenInUsePermission": "Allow What Should I Eat? to use your location to find nearby restaurants."
         }
-      ]
+      ],
+      "expo-router"
     ],
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "f37fd2a4-f37b-4d9a-b0ca-0a01fac1a67d"
+      }
     }
   }
 }

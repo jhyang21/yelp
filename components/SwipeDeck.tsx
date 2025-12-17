@@ -1,3 +1,8 @@
+/**
+ * SwipeDeck - Animated card deck for preference selection
+ * Manages card animations, haptic feedback, and user interactions
+ * Maps visual direction (top/bottom) to data direction (left/right)
+ */
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 import Animated, {
@@ -47,13 +52,12 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
   
   const soundRef = useRef<Audio.Sound | null>(null);
 
-  // Load sound effect
+  // Initialize sound effects (currently using haptics as primary feedback)
   useEffect(() => {
     const loadSound = async () => {
       try {
-        // Create a simple pop sound using Audio API
-        // For now, we'll use haptics as the primary feedback
         // Sound can be added later with actual audio files
+        // Currently using haptics as the primary feedback mechanism
       } catch (error) {
         console.log('Sound loading error:', error);
       }
@@ -67,15 +71,16 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
     };
   }, []);
 
+  // Provide haptic feedback for selected card
   const playSelectionSound = async () => {
     try {
-      // Haptic feedback is more reliable than sound for now
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (error) {
       console.log('Haptic error:', error);
     }
   };
 
+  // Provide haptic feedback for rejected card
   const playRejectionSound = async () => {
     try {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -84,19 +89,21 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
     }
   };
 
+  // Handle user choice with animations and haptic feedback
   const handleChoice = useCallback(
     async (visualDirection: 'top' | 'bottom') => {
       const currentCard = cards[currentIndex];
       if (!currentCard) return;
 
-      // Map visual direction to data direction (top = left, bottom = right)
+      // Map visual direction (top/bottom) to data direction (left/right)
+      // Top card = left option, bottom card = right option
       const dataDirection: 'left' | 'right' = visualDirection === 'top' ? 'left' : 'right';
 
-      // Set selected side
+      // Update UI state for selected side
       setSelectedSide(visualDirection);
       setShowCheckmark({ top: visualDirection === 'top', bottom: visualDirection === 'bottom' });
 
-      // Haptic feedback - selected gets medium, rejected gets light
+      // Provide haptic feedback for both cards
       await playSelectionSound();
       if (visualDirection === 'top') {
         await playRejectionSound(); // bottom card rejected
@@ -104,7 +111,8 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
         await playRejectionSound(); // top card rejected
       }
 
-      // Animate selection - selected card celebrates
+      // Animate selected card: scale up, glow, and celebrate
+      // Animate rejected card: scale down, fade, and rotate
       if (visualDirection === 'top') {
         topScale.value = withSpring(1.15, {
           damping: 12,
@@ -131,9 +139,9 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
         topRotate.value = withSpring(-5, { damping: 10 });
       }
 
-      // Hold for 500ms to let the choice register, then transition
+      // Wait 500ms for choice to register, then animate cards off screen
       setTimeout(() => {
-        // Selected card flies up with celebration
+        // Selected card flies off screen with rotation
         if (visualDirection === 'top') {
           topTranslateY.value = withSpring(-SCREEN_HEIGHT * 0.6, {
             damping: 10,
@@ -163,7 +171,7 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
           });
         }
 
-        // Container fades out
+        // Fade out container and trigger callbacks when animation completes
         containerOpacity.value = withTiming(0, { duration: 300 }, (finished) => {
           if (finished) {
             runOnJS(onSwipeComplete)(currentCard, dataDirection);
@@ -175,6 +183,7 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
     [currentIndex, cards, onSwipeComplete]
   );
 
+  // Advance to next card or complete deck if all cards shown
   const advanceCard = useCallback(() => {
     setCurrentIndex((prev) => {
       const next = prev + 1;
@@ -187,6 +196,7 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
     setShowCheckmark({ top: false, bottom: false });
   }, [cards.length, onDeckComplete]);
 
+  // Undo last choice and go back to previous card
   const handleUndo = useCallback(() => {
     if (currentIndex > 0) {
       setCurrentIndex((prev) => prev - 1);
@@ -196,8 +206,9 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
     }
   }, [currentIndex, onUndo]);
 
-  // Reset animations when card changes
+  // Reset all animations and fade in new cards when card index changes
   useEffect(() => {
+    // Reset all animation values to initial state
     topScale.value = 1;
     bottomScale.value = 1;
     topOpacity.value = 1;
@@ -210,7 +221,7 @@ export function SwipeDeck({ cards, onSwipeComplete, onDeckComplete, onUndo }: Sw
     bottomGlow.value = 0;
     containerTranslateY.value = 0;
     
-    // Fade in new cards from below with spring
+    // Animate new cards fading in from below with spring animation
     containerOpacity.value = 0;
     containerTranslateY.value = 50;
     containerOpacity.value = withTiming(1, { 

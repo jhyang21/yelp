@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "apis": [
+    {
+      "identifier": "yelp-developers",
+      "source": "@yelp-developers/v1.0#n82pmj3c0lhv",
+      "integrity": "sha512-pwcK33R1XiFm0gFaq/Cmy7wAXn1jpXc9/LEO7ZbaWYbNy6JMC3MnRuxqQIRz3P8vjLkSLEwJUkzkKpym9QOkKw==",
+      "installerVersion": "6.1.3"
+    }
+  ]
+}
